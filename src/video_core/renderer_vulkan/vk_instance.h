@@ -252,6 +252,23 @@ public:
         return vk13_features.subgroupSizeControl && vk13_props.maxSubgroupSize >= 64;
     }
 
+    /// Returns the subgroup size compute pipelines must be pinned to, or 0 if none is needed.
+    /// Drivers with a variable subgroup size (e.g. Intel SIMD8/16/32) may otherwise pick a
+    /// different size per shader than the one the recompiler lowered wave64 operations for.
+    u32 GetRequiredComputeSubgroupSize() const {
+        if (IsSubgroupSize64Supported()) {
+            return 64;
+        }
+        const u32 size = SubgroupSize();
+        if (!vk13_features.subgroupSizeControl ||
+            !(vk13_props.requiredSubgroupSizeStages & vk::ShaderStageFlagBits::eCompute) ||
+            vk13_props.minSubgroupSize == vk13_props.maxSubgroupSize ||
+            size < vk13_props.minSubgroupSize || size > vk13_props.maxSubgroupSize) {
+            return 0;
+        }
+        return size;
+    }
+
     /// Returns true when VK_KHR_workgroup_memory_explicit_layout is supported.
     bool IsWorkgroupMemoryExplicitLayoutSupported() const {
         return workgroup_memory_explicit_layout &&

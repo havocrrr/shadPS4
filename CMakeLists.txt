@@ -65,6 +65,14 @@ if (ARCHITECTURE STREQUAL "x86_64")
     # Target x86-64-v3 CPU architecture as this is a good balance between supporting performance critical
     # instructions like AVX2 and maintaining support for older CPUs.
     add_compile_options(-march=x86-64-v3)
+    option(ENABLE_ARROWLAKE_TUNING "Tune instruction scheduling for Intel Arrow Lake CPUs" OFF)
+    if (ENABLE_ARROWLAKE_TUNING)
+        if (MSVC)
+            add_compile_options(/clang:-mtune=arrowlake)
+        else()
+            add_compile_options(-mtune=arrowlake)
+        endif()
+    endif()
 endif()
 
 cmake_host_system_information(RESULT PROC_INFO QUERY PROCESSOR_DESCRIPTION)

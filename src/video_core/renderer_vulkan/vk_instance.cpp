@@ -732,6 +732,12 @@ void Instance::CollectPhysicalMemoryInfo() {
         // We reserve some memory for the system.
         const u64 system_memory = std::min<u64>(total_memory_budget / 8, 1_GB);
         total_memory_budget -= system_memory;
+    } else if (supports_memory_budget && driver_id == vk::DriverId::eIntelProprietaryWindows) {
+        // WDDM already caps shared GPU memory below system RAM and reports it as the budget.
+        const s64 available_memory = static_cast<s64>(total_memory_budget - device_initial_usage);
+        const s64 system_memory = std::min<s64>(available_memory / 4, 2_GB);
+        total_memory_budget = static_cast<u64>(
+            std::max<s64>(available_memory - system_memory, static_cast<s64>(2_GB)));
     } else {
         // Leave at least 8 GB for the system on integrated GPUs.
         const s64 available_memory = static_cast<s64>(total_memory_budget - device_initial_usage);
